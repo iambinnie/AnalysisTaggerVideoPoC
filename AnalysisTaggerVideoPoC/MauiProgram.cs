@@ -1,4 +1,5 @@
-﻿using LibVLCSharp.MAUI;
+﻿using CommunityToolkit.Maui;
+using LibVLCSharp.MAUI;
 using AnalysisTaggerVideoPoC;
 using AnalysisTaggerVideoPoC.Pages;
 using AnalysisTaggerVideoPoC.ViewModels;
@@ -7,10 +8,11 @@ public static class MauiProgram
 {
     public static MauiApp CreateMauiApp()
     {
-        var builder = MauiApp.CreateBuilder();
-        builder
-            .UseMauiApp<App>()
-            .UseLibVLCSharp(); // registers the LibVLC handler
+        var builder = MauiApp.CreateBuilder()
+             .UseMauiApp<App>()
+             .UseMauiCommunityToolkit()
+             .UseMauiCommunityToolkitMediaElement(false)
+             .UseLibVLCSharp();
 
         // PoC — simple singleton registrations, no full DI structure yet
         builder.Services.AddSingleton<LibVLCSharp.Shared.LibVLC>(_ => new LibVLCSharp.Shared.LibVLC());
