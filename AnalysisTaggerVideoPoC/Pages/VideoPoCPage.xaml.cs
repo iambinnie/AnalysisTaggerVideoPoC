@@ -1,4 +1,5 @@
 using AnalysisTaggerVideoPoC.ViewModels;
+using CommunityToolkit.Maui.Views;
 
 namespace AnalysisTaggerVideoPoC.Pages;
 
@@ -8,8 +9,9 @@ public partial class VideoPoCPage : ContentPage
     {
         InitializeComponent();
         BindingContext = viewModel;
-        System.Diagnostics.Debug.WriteLine($"BindingContext set: {BindingContext != null}");
-        System.Diagnostics.Debug.WriteLine($"ViewModel type: {BindingContext?.GetType().Name}");
+
+        // Pass MediaElement reference to ViewModel after controls are initialised
+        viewModel.SetMediaElement(MediaElementControl);
     }
 
     private void OnTestClicked(object sender, EventArgs e)

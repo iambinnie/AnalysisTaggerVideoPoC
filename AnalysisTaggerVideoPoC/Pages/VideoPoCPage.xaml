@@ -1,11 +1,12 @@
-﻿<!-- Pages/VideoPoCPage.xaml -->
+﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:vlc="clr-namespace:LibVLCSharp.MAUI;assembly=LibVLCSharp.MAUI"
-             xmlns:vm="clr-namespace:AnalysisTaggerVideoPoC.ViewModels;assembly=AnalysisTaggerVideoPoC"             
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             xmlns:vm="clr-namespace:AnalysisTaggerVideoPoC.ViewModels;assembly=AnalysisTaggerVideoPoC"
              xmlns:converters="clr-namespace:AnalysisTaggerVideoPoC.Converters;assembly=AnalysisTaggerVideoPoC"
              x:Class="AnalysisTaggerVideoPoC.Pages.VideoPoCPage"
              Title="Analysis Tagger video PoC">
+
     <ContentPage.Resources>
         <ResourceDictionary>
             <converters:PlayPauseTextConverter x:Key="PlayPauseTextConverter" />
@@ -16,13 +17,12 @@
           Padding="8"
           RowSpacing="8">
 
-        <!-- Video surface -->
-        <vlc:VideoView Grid.Row="0"
-                       MediaPlayer="{Binding MediaPlayer}"
-                       BackgroundColor="Black" />
-        
+        <toolkit:MediaElement Grid.Row="0"
+                              x:Name="MediaElementControl"
+                              Source="{Binding VideoSource}"
+                              ShouldShowPlaybackControls="False"
+                              BackgroundColor="Black" />
 
-        <!-- Timecode + load button -->
         <HorizontalStackLayout Grid.Row="1" Spacing="16" HorizontalOptions="Center">
             <Button Text="Test Click" Clicked="OnTestClicked" />
             <Button Text="📂 Load Video"
@@ -33,7 +33,6 @@
                    VerticalOptions="Center" />
         </HorizontalStackLayout>
 
-        <!-- Playback controls -->
         <HorizontalStackLayout Grid.Row="2" Spacing="8" HorizontalOptions="Center">
             <Button Text="⏮ Frame" Command="{Binding StepBackwardCommand}" />
             <Button Text="{Binding IsPlaying, Converter={StaticResource PlayPauseTextConverter}}"
@@ -43,7 +42,6 @@
             <Button Text="Frame ⏭" Command="{Binding StepForwardCommand}" />
         </HorizontalStackLayout>
 
-        <!-- Speed controls -->
         <HorizontalStackLayout Grid.Row="3" Spacing="6" HorizontalOptions="Center">
             <Label Text="Speed:" VerticalOptions="Center" />
             <Button Text="0.25x" Command="{Binding SetRateCommand}" CommandParameter="0.25" />
@@ -52,7 +50,6 @@
             <Button Text="2x"    Command="{Binding SetRateCommand}" CommandParameter="2.0" />
         </HorizontalStackLayout>
 
-        <!-- Tagging buttons -->
         <HorizontalStackLayout Grid.Row="4" Spacing="8" HorizontalOptions="Center">
             <Label Text="Tag:" VerticalOptions="Center" />
             <Button Text="⚽ Goal"
@@ -69,7 +66,6 @@
                     BackgroundColor="#9B59B6" />
         </HorizontalStackLayout>
 
-        <!-- Tag list -->
         <CollectionView Grid.Row="5"
                         ItemsSource="{Binding Tags}">
             <CollectionView.ItemTemplate>

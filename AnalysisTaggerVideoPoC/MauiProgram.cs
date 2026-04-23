@@ -15,7 +15,6 @@ public static class MauiProgram
              .UseLibVLCSharp();
 
         // PoC — simple singleton registrations, no full DI structure yet
-        builder.Services.AddSingleton<LibVLCSharp.Shared.LibVLC>(_ => new LibVLCSharp.Shared.LibVLC());
         builder.Services.AddTransient<VideoPoCViewModel>();
         builder.Services.AddTransient<VideoPoCPage>();
 

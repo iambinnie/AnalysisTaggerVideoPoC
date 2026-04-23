@@ -1,4 +1,7 @@
 // ViewModels/VideoPoCViewModel.cs
+using CommunityToolkit.Maui.Core;
+using CommunityToolkit.Maui.Core.Primitives;
+using CommunityToolkit.Maui.Views;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System.Collections.ObjectModel;
@@ -7,21 +10,8 @@ namespace AnalysisTaggerVideoPoC.ViewModels;
 
 public partial class VideoPoCViewModel : ObservableObject
 {
-    private readonly LibVLCSharp.Shared.LibVLC _libVLC;
-    private LibVLCSharp.Shared.MediaPlayer _mediaPlayer;
-
-    public VideoPoCViewModel(LibVLCSharp.Shared.LibVLC libVLC)
-    {
-        _libVLC = libVLC;
-        System.Diagnostics.Debug.WriteLine("VideoPoCViewModel created!");
-    }
-
-    // The MediaPlayer instance the VideoView surface binds to
-    public LibVLCSharp.Shared.MediaPlayer? MediaPlayer
-    {
-        get => _mediaPlayer;
-        private set => SetProperty(ref _mediaPlayer, value);
-    }
+    // Reference to the MediaElement control — set from code-behind
+    private MediaElement? _mediaElement;
 
     [ObservableProperty]
     private string _currentTimecode = "00:00:00.00";
@@ -30,16 +20,36 @@ public partial class VideoPoCViewModel : ObservableObject
     private bool _isPlaying = false;
 
     [ObservableProperty]
-    private float _playbackRate = 1.0f;
+    private MediaSource? _videoSource;
 
-    // Simple in-memory tag list — no database in the PoC
+    // Simple in-memory tag list
     public ObservableCollection<string> Tags { get; } = new();
+
+    // Called from code-behind after InitializeComponent
+    public void SetMediaElement(MediaElement mediaElement)
+    {
+        _mediaElement = mediaElement;
+
+        _mediaElement.PositionChanged += (_, e) =>
+        {
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                CurrentTimecode = e.Position.ToString(@"hh\:mm\:ss\.ff");
+            });
+        };
+
+        _mediaElement.StateChanged += (_, e) =>
+        {
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                IsPlaying = e.NewState == MediaElementState.Playing;
+            });
+        };
+    }
 
     [RelayCommand]
     private async Task LoadVideoAsync()
     {
-        System.Diagnostics.Debug.WriteLine("LoadVideoAsync called!");
-        // Opens a file picker — validates that MAUI file APIs work too
         var result = await FilePicker.PickAsync(new PickOptions
         {
             PickerTitle = "Select a video file",
@@ -52,95 +62,55 @@ public partial class VideoPoCViewModel : ObservableObject
 
         if (result is null) return;
 
-        // Dispose previous player if one exists
-        _mediaPlayer?.Dispose();
-
-        var player = new LibVLCSharp.Shared.MediaPlayer(_libVLC);
-        var media = new LibVLCSharp.Shared.Media(_libVLC, result.FullPath, LibVLCSharp.Shared.FromType.FromPath);
-        player.Media = media;
-
-        // Subscribe to position changes — this fires ~10x per second during playback
-        player.TimeChanged += (_, e) =>
-        {
-            // Must marshal back to UI thread
-            MainThread.BeginInvokeOnMainThread(() =>
-            {
-                var ts = TimeSpan.FromMilliseconds(e.Time);
-                CurrentTimecode = ts.ToString(@"hh\:mm\:ss\.ff");
-            });
-        };
-
-        player.Playing += (_, _) =>
-            MainThread.BeginInvokeOnMainThread(() => IsPlaying = true);
-
-        player.Paused += (_, _) =>
-            MainThread.BeginInvokeOnMainThread(() => IsPlaying = false);
-
-        player.Stopped += (_, _) =>
-            MainThread.BeginInvokeOnMainThread(() =>
-            {
-                IsPlaying = false;
-                CurrentTimecode = "00:00:00.00";
-            });
-
-        MediaPlayer = player;
+        VideoSource = MediaSource.FromFile(result.FullPath);
     }
 
     [RelayCommand]
     private void PlayPause()
     {
-        if (_mediaPlayer is null) return;
+        if (_mediaElement is null) return;
 
-        if (_mediaPlayer.IsPlaying)
-            _mediaPlayer.Pause();
+        if (_mediaElement.CurrentState == MediaElementState.Playing)
+            _mediaElement.Pause();
         else
-            _mediaPlayer.Play();
+            _mediaElement.Play();
     }
 
     [RelayCommand]
     private void Stop()
     {
-        _mediaPlayer?.Stop();
+        _mediaElement?.Stop();
+        CurrentTimecode = "00:00:00.00";
     }
 
     [RelayCommand]
     private void StepForward()
     {
-        if (_mediaPlayer is null) return;
-        _mediaPlayer.Time += 40; // ~1 frame at 25fps (milliseconds)
+        if (_mediaElement is null) return;
+        _mediaElement.SeekTo(_mediaElement.Position + TimeSpan.FromMilliseconds(40));
     }
 
     [RelayCommand]
     private void StepBackward()
     {
-        if (_mediaPlayer is null) return;
-        _mediaPlayer.Time = Math.Max(0, _mediaPlayer.Time - 40);
+        if (_mediaElement is null) return;
+        var newPos = _mediaElement.Position - TimeSpan.FromMilliseconds(40);
+        _mediaElement.SeekTo(newPos < TimeSpan.Zero ? TimeSpan.Zero : newPos);
     }
 
     [RelayCommand]
     private void SetRate(string rateString)
     {
-        if (_mediaPlayer is null) return;
-        if (float.TryParse(rateString, out var rate))
-        {
-            _mediaPlayer.SetRate(rate);
-            PlaybackRate = rate;
-        }
+        if (_mediaElement is null) return;
+        if (double.TryParse(rateString, out var rate))
+            _mediaElement.Speed = rate;
     }
 
-    // The core tagging action — stamps current timecode with a label
     [RelayCommand]
     private void TagEvent(string label)
     {
-        if (_mediaPlayer is null) return;
-
-        var ts = TimeSpan.FromMilliseconds(_mediaPlayer.Time);
-        var entry = $"[{ts:hh\\:mm\\:ss\\.ff}]  {label}";
+        if (_mediaElement is null) return;
+        var entry = $"[{_mediaElement.Position:hh\\:mm\\:ss\\.ff}]  {label}";
         Tags.Add(entry);
-    }
-
-    public void Dispose()
-    {
-        _mediaPlayer?.Dispose();
     }
 }
